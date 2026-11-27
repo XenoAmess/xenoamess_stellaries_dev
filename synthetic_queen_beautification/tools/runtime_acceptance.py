@@ -13,22 +13,6 @@ sys.path.insert(0, str(REPO_ROOT))
 from tools import stellaris_acceptance as acceptance  # noqa: E402
 
 
-acceptance.MOD_ROOT = DIST_ROOT / "mod"
-acceptance.GAME_EXE = Path(
-    r"C:\Program Files (x86)\Steam\steamapps\common\Stellaris\stellaris.exe"
-)
-acceptance.EXPECTED_MOD_TREE_SHA256 = (
-    "9f8382ecde0b79cc97769dedd8a57ee23ad68368b6a3d51b1989647652b334f0"
-)
-acceptance.WORKSHOP_ID = "xenoamess_synthetic_queen_beautification"
-acceptance.PROFILE_ID = "stellaris-4.5.1-cetana-static-portrait"
-acceptance.RUNTIME_ROOT = DIST_ROOT / "evidence" / "runtime"
-acceptance.CURRENT_RUN = acceptance.RUNTIME_ROOT / "current-run.json"
-acceptance.DIRECTX_REDIST_CAB = Path(
-    r"C:\Program Files (x86)\Steam\steamapps\common\Steamworks Shared"
-    r"\_CommonRedist\DirectX\Jun2010\Jun2010_d3dx9_43_x64.cab"
-)
-
-
 if __name__ == "__main__":
+    acceptance.select_compatibility_package(DIST_ROOT.name)
     raise SystemExit(acceptance.main())

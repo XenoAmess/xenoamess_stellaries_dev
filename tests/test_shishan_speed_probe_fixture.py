@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
+import tarfile
 import unittest
 
 
@@ -134,9 +137,19 @@ class SpeedProbeFixtureTests(unittest.TestCase):
             self.assertRegex(effects, re.compile(r"^" + key + r" -", re.M))
         self.assertRegex(triggers, re.compile(r"^num_assigned_jobs -", re.M))
         identity = json.loads((ROOT / "shishan_code_origin/evidence/v0.2.1/acceptance/release-identity.json").read_text(encoding="utf-8"))
-        production = ROOT / "shishan_code_origin/mod"
-        actual = {p.relative_to(production).as_posix(): {"bytes": p.stat().st_size, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
-                  for p in production.rglob("*") if p.is_file()}
+        production = "shishan_code_origin/mod"
+        frozen = subprocess.check_output(
+            ["git", "archive", "--format=tar", "v0.2.1", production], cwd=ROOT,
+        )
+        actual = {}
+        with tarfile.open(fileobj=io.BytesIO(frozen)) as archive:
+            for member in archive:
+                if member.isfile():
+                    data = archive.extractfile(member).read()
+                    actual[member.name.removeprefix(production + "/")] = {
+                        "bytes": len(data),
+                        "sha256": hashlib.sha256(data).hexdigest(),
+                    }
         self.assertEqual(identity["content"], actual)
 
     def test_reject_forged_output_and_employment_setter_negative(self):

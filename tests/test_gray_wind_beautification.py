@@ -65,7 +65,11 @@ class GrayWindPackageTests(unittest.TestCase):
         self.assertIn(f'version="{version}"', descriptor)
         self.assertIn('name="XenoAmess的灰风美化"', descriptor)
         self.assertNotIn('name="[XenoAmess的灰风美化]"', descriptor)
-        self.assertIn('supported_version="4.5.*"', descriptor)
+        contract = json.loads(
+            (REPO_ROOT / "fixtures/compatibility-4.6.0/mod-contract.json").read_text(encoding="utf-8")
+        )
+        supported_version = contract["packages"][DIST_ROOT.name]["supported_version"]
+        self.assertIn(f'supported_version="{supported_version}"', descriptor)
         self.assertIn('picture="thumbnail.png"', descriptor)
         self.assertNotIn("remote_file_id", descriptor)
         self.assertEqual("xenoamess_gray_wind_beautification", self.contract["local_mod_id"])

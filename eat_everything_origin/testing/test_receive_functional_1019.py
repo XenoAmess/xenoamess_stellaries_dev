@@ -53,12 +53,13 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(receiver.read(path), {"first": 1})
 
     def test_gate_is_parsed_without_importing_it(self):
-        self.assertNotIn("publish_1019", sys.modules)
-        contract = receiver.case_contract()
+        with patch.dict(sys.modules):
+            sys.modules.pop("publish_1019", None)
+            contract = receiver.case_contract()
+            self.assertNotIn("publish_1019", sys.modules)
         self.assertIn("owned_noncore_colony_fire", contract["colossus_enemy_fire"])
         self.assertIn("colonizing_rejected", contract["colossus_guards"])
         self.assertIn("no_extra_civilian_queue", contract["repeat_initialization"])
-        self.assertNotIn("publish_1019", sys.modules)
 
     def manifest(self):
         value = {"schema": "xenoamess.stellaris.acceptance-run.v1", "run_id": "test-run",

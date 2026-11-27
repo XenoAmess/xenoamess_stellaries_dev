@@ -1,4 +1,4 @@
-"""Publish and read back the three frozen Stellaris 4.5.1 maintenance releases.
+"""Publish and read back frozen Stellaris compatibility releases.
 
 Only update the existing owned items. Snapshot before promotion, commit and push
 the release inputs, then publish/verify one package at a time. Never create items.
@@ -27,6 +27,7 @@ from verify_workshop import additional_preview_urls, public_details
 APP_ID = 281990
 EVIDENCE = REPO / "docs/evidence/steam-compatibility-releases-2026-09-30"
 CONTRACT = REPO / "fixtures/compatibility-4.5.1/mod-contract.json"
+SUPPORTED_VERSION = "4.5.*"
 RELEASES = {
     "vivhite_infinite_positions": (3797257579, "1.2.1", REPO, "v1.2.1"),
     "gray_wind_beautification": (3800996999, "1.0.2", REPO / "gray_wind_beautification", "gray-wind-v1.0.2"),
@@ -35,6 +36,27 @@ RELEASES = {
 UPSTREAM_IDS = (3710613857, 2976454692)
 STABLE_FIELDS = ("publishedfileid", "creator", "consumer_app_id", "creator_app_id", "title",
                  "description", "time_updated", "hcontent_file", "file_size", "visibility", "banned", "preview_url")
+
+
+def select_corona_borealis_releases() -> None:
+    global CONTRACT, EVIDENCE, RELEASES, SUPPORTED_VERSION
+    CONTRACT = REPO / "fixtures/compatibility-4.6.0/mod-contract.json"
+    EVIDENCE = REPO / "docs/evidence/steam-compatibility-releases-2026-11-28"
+    contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    SUPPORTED_VERSION = contract["game"]["supported_version"]
+    releases = {}
+    for name, package in contract["packages"].items():
+        version = package["version"].split("-", 1)[0]
+        root = REPO if name == "vivhite_infinite_positions" else REPO / name
+        tag = f"v{version}"
+        if name == "synthetic_queen_beautification":
+            tag = f"synthetic-queen-{tag}"
+        releases[name] = (int(package["workshop_id"]), version, root, tag)
+    RELEASES = releases
+
+
+def candidate_acceptance(package: str) -> Path:
+    return EVIDENCE / package / "runtime-acceptance.json"
 
 
 def digest(data: bytes) -> str:
@@ -90,11 +112,21 @@ def description_payload(package: str, before: dict) -> bytes:
 
 
 def snapshot(package: str) -> None:
-    item_id, version, root, _ = RELEASES[package]
+    item_id, version, root, tag = RELEASES[package]
     folder = EVIDENCE / package
     path = folder / "before.json"
     if path.exists():
         raise RuntimeError("Snapshot already exists; do not overwrite the pre-release baseline")
+    if SUPPORTED_VERSION == "4.6.0":
+        accepted = json.loads(candidate_acceptance(package).read_text(encoding="utf-8"))
+        candidate = (root / "VERSION").read_text(encoding="utf-8").strip()
+        if (accepted["status"] != "PASS" or accepted["language"] != "l_simp_chinese"
+                or accepted["version"] != candidate or not candidate.startswith(f"{version}-rc.")
+                or accepted["tree_sha256"] != tree(REPO / package / "mod")):
+            raise RuntimeError("The candidate tree has not passed 4.6.0 runtime acceptance")
+        remote_tags = subprocess.check_output(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"], cwd=REPO)
+        if remote_tags.strip():
+            raise RuntimeError(f"Release tag already exists: {tag}")
     details = public_details(item_id)
     try:
         _, notes = public_notes(item_id)
@@ -119,7 +151,10 @@ def snapshot(package: str) -> None:
                 "accepted_candidate_files": files(REPO / package / "mod"),
                 "previous_change_notes_status": note_status,
                 "previous_change_notes_sha256": digest(notes.encode("utf-8"))})
-    (folder / "before-change-notes.html").write_text(notes, encoding="utf-8", newline="\n")
+    if SUPPORTED_VERSION == "4.6.0":
+        save(folder / "before-change-notes.json", {"status": note_status, "text": notes})
+    else:
+        (folder / "before-change-notes.html").write_text(notes, encoding="utf-8", newline="\n")
     print(json.dumps({"snapshot": package, "item_id": item_id, "gallery": len(gallery),
                       "previous_updated": details["time_updated"]}, ensure_ascii=False), flush=True)
 
@@ -132,7 +167,7 @@ def preflight(package: str) -> dict:
     descriptor = (mod / "descriptor.mod").read_text(encoding="utf-8")
     if (root / "VERSION").read_text(encoding="utf-8").strip() != version:
         raise RuntimeError("Formal VERSION mismatch")
-    if f'version="{version}"' not in descriptor or 'supported_version="4.5.*"' not in descriptor:
+    if f'version="{version}"' not in descriptor or f'supported_version="{SUPPORTED_VERSION}"' not in descriptor:
         raise RuntimeError("Descriptor version/compatibility mismatch")
     if "remote_file_id" in descriptor and f'remote_file_id="{item_id}"' not in descriptor:
         raise RuntimeError("Descriptor points to a different Workshop item")
@@ -146,7 +181,7 @@ def preflight(package: str) -> dict:
     note = (root / f"workshop/change-note-v{version}.txt").read_bytes().strip()
     if len(description) >= 8000 or not note.startswith(f"[v{version}]".encode("ascii")):
         raise RuntimeError("Description limit or Change Note prefix invalid")
-    if f"v{version}" not in description.decode("utf-8") or "4.5.*" not in description.decode("utf-8"):
+    if f"v{version}" not in description.decode("utf-8") or SUPPORTED_VERSION not in description.decode("utf-8"):
         raise RuntimeError("Formal description version/compatibility missing")
     current_files = files(mod)
     candidate = before["accepted_candidate_files"]
@@ -160,6 +195,16 @@ def preflight(package: str) -> dict:
         raise RuntimeError("Formal package has not passed open_kaishek")
     scoped = [mod, root / "VERSION", root / "CHANGELOG.md", root / "workshop", CONTRACT,
               Path(__file__), folder / "before.json", folder / "static-acceptance.json"]
+    if SUPPORTED_VERSION == "4.6.0":
+        accepted = json.loads(candidate_acceptance(package).read_text(encoding="utf-8"))
+        formal = (mod / "descriptor.mod").read_bytes()
+        previous = formal.replace(f'version="{version}"'.encode("ascii"),
+                                  f'version="{accepted["version"]}"'.encode("ascii"), 1)
+        if accepted["status"] != "PASS" or digest(previous) != candidate["descriptor.mod"]["sha256"]:
+            raise RuntimeError("Formal descriptor differs beyond the accepted Mod version promotion")
+        if report.get("release_tree_sha256") != tree(mod):
+            raise RuntimeError("Static report is not bound to the formal production tree")
+        scoped.append(candidate_acceptance(package))
     changed = subprocess.check_output(["git", "status", "--porcelain", "--", *[str(p.relative_to(REPO)) for p in scoped]], cwd=REPO)
     if changed.strip():
         raise RuntimeError("Release inputs must be committed before publication")
@@ -272,6 +317,9 @@ def verify(package: str, download: Path, client_notes: Path | None = None) -> No
 
 
 def main() -> None:
+    if "--4.6.0" in sys.argv:
+        sys.argv.remove("--4.6.0")
+        select_corona_borealis_releases()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", choices=RELEASES)
     mode = parser.add_mutually_exclusive_group()

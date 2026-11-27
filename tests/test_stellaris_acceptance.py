@@ -408,28 +408,26 @@ class I1001SourceContractTests(unittest.TestCase):
         self.assertIn("OR = {", trigger_text)
 
     def test_descriptor_targets_current_stellaris_compatibility(self) -> None:
-        descriptor = (acceptance.MOD_ROOT / "descriptor.mod").read_text(
-            encoding="utf-8-sig"
-        )
-
-        version = (acceptance.ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        contract = json.loads(
-            (acceptance.ROOT / "fixtures" / "compatibility-4.5.1" / "mod-contract.json")
-            .read_text(encoding="utf-8")
-        )
-        changelog = (acceptance.ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertEqual("1.2.1", version)
-        self.assertIn(f'version="{version}"', descriptor)
-        self.assertEqual(version, contract["mod"]["declared_version"])
-        self.assertIn(f"## [{version}]", changelog)
-        self.assertEqual("3710613857", contract["upstream_workshop_id"])
-        self.assertNotIn('remote_file_id="3710613857"', descriptor)
-        release_workshop_id = contract["release_workshop_id"]
-        if release_workshop_id is None:
-            self.assertNotIn("remote_file_id=", descriptor)
-        else:
-            self.assertIn(f'remote_file_id="{release_workshop_id}"', descriptor)
-        self.assertIn('supported_version="4.5.*"', descriptor)
+        contract = acceptance.COMPATIBILITY
+        upstream = contract["upstream_workshop_id"]
+        self.assertEqual("3710613857", upstream)
+        for name, package in contract["packages"].items():
+            with self.subTest(package=name):
+                mod = acceptance.ROOT / name / "mod"
+                distribution = acceptance.ROOT if name == acceptance.DEFAULT_PACKAGE else mod.parent
+                version = (distribution / "VERSION").read_text(encoding="utf-8").strip()
+                descriptor = (mod / "descriptor.mod").read_text(encoding="utf-8-sig")
+                changelog = (distribution / "CHANGELOG.md").read_text(encoding="utf-8")
+                self.assertEqual(package["version"], version)
+                self.assertIn(f'version="{version}"', descriptor)
+                self.assertIn(f"## [{version}]", changelog)
+                self.assertEqual(contract["game"]["supported_version"], package["supported_version"])
+                self.assertIn(f'supported_version="{package["supported_version"]}"', descriptor)
+                self.assertNotEqual(upstream, package["workshop_id"])
+                self.assertNotIn(f'remote_file_id="{upstream}"', descriptor)
+                self.assertEqual(package["tree_sha256"], acceptance.tree_manifest(mod)[1])
+                if name == acceptance.DEFAULT_PACKAGE:
+                    self.assertIn(f'remote_file_id="{package["workshop_id"]}"', descriptor)
 
 
 class I1002SourceContractTests(unittest.TestCase):

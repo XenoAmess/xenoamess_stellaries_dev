@@ -1,9 +1,11 @@
 """Offline source-integrity negative controls; these are never native UI evidence."""
 import copy
+import io
 import json
 from pathlib import Path
-import shutil
+import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 
@@ -17,7 +19,12 @@ class NotificationPatchGuards(unittest.TestCase):
         self.root = Path(self.temp.name).resolve()
         self.addCleanup(self.temp.cleanup)
         project = Path(__file__).resolve().parents[1]
-        shutil.copytree(project / "mod", self.root / "mod")
+        frozen_package = subprocess.check_output(
+            ["git", "archive", "--format=tar", "--prefix=mod/", "v0.4.0:eat_everything_origin/mod"],
+            cwd=project.parent,
+        )
+        with tarfile.open(fileobj=io.BytesIO(frozen_package)) as archive:
+            archive.extractall(self.root, filter="data")
         self.runtime = json.loads((project / "docs/evidence/1019-requirements/rc7-runtime-progress-v1.pending.json").read_text(encoding="utf-8"))
         name = "docs/evidence/1020-notification-localization-patch-v1/source-certificate-v1.json"
         certificate = json.loads((project / name).read_text(encoding="utf-8"))

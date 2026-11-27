@@ -76,25 +76,25 @@ import win32api
 import win32con
 import win32gui
 import win32process
-from PIL import ImageGrab
+from PIL import Image, ImageGrab
 from rapidocr import RapidOCR
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MOD_ROOT = ROOT / "vivhite_infinite_positions" / "mod"
+COMPATIBILITY = json.loads(
+    (ROOT / "fixtures/compatibility-4.6.0/mod-contract.json").read_text(encoding="utf-8")
+)
+DEFAULT_PACKAGE = "vivhite_infinite_positions"
+MOD_ROOT = ROOT / DEFAULT_PACKAGE / "mod"
 GAME_EXE = Path(os.environ.get(
     "STELLARIS_EXE",
     r"C:\Program Files (x86)\Steam\steamapps\common\Stellaris\stellaris.exe",
 )).resolve()
-EXPECTED_EXE_SHA256 = (
-    "6fe06709f265e726722dc23f617c5fc4e5557629e2d43fe312016aba547c83e4"
-)
-EXPECTED_MOD_TREE_SHA256 = (
-    "ae442e77013155d7dbacfc3e9ea2338cd796e205a8e9b04832742d3641a9764d"
-)
-WORKSHOP_ID = "3797257579"
+EXPECTED_EXE_SHA256 = COMPATIBILITY["game"]["exe_sha256"]
+EXPECTED_MOD_TREE_SHA256 = COMPATIBILITY["packages"][DEFAULT_PACKAGE]["tree_sha256"]
+WORKSHOP_ID = COMPATIBILITY["packages"][DEFAULT_PACKAGE]["workshop_id"]
 STEAM_APP_ID = "281990"
-PROFILE_ID = "stellaris-4.5.1"
+PROFILE_ID = f"stellaris-{COMPATIBILITY['game']['version']}"
 LOCALISATION_LANGUAGES = (
     "l_english",
     "l_braz_por",
@@ -357,8 +357,10 @@ def prepare(
         str(GAME_EXE),
         "-gdpr-compliant",
         "-debug_mode",
-        f"-userdir={userdir}",
     ]
+    use_userdir_file = exe_hash == COMPATIBILITY["game"]["exe_sha256"]
+    if not use_userdir_file:
+        launch_args.append(f"-userdir={userdir}")
     manifest: dict[str, object] = {
         "schema": "xenoamess.stellaris.acceptance-run.v1",
         "run_id": run_id,
@@ -375,6 +377,7 @@ def prepare(
         "userdir": str(userdir),
         "artifact_dir": str(artifact_dir),
         "launch_args": launch_args,
+        "userdir_file": use_userdir_file,
         "enabled_mods": [f"mod/ugc_{WORKSHOP_ID}.mod"],
         "language": language,
         "scheduled_commands": scheduled_commands,
@@ -468,14 +471,43 @@ def process_record(artifact_dir: Path) -> dict[str, object]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def capture_game_frame(userdir: Path, hwnd: int) -> Image.Image:
+    if win32gui.GetForegroundWindow() != hwnd:
+        raise RuntimeError("Stellaris must be in the foreground for its F11 screenshot")
+    shots = userdir / "screenshots"
+    existing = set(shots.glob("*.png"))
+    win32api.keybd_event(0, 0x57, 0x0008, 0)
+    time.sleep(0.05)
+    win32api.keybd_event(0, 0x57, 0x0008 | win32con.KEYEVENTF_KEYUP, 0)
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        for path in sorted(set(shots.glob("*.png")) - existing):
+            try:
+                with Image.open(path) as image:
+                    return image.convert("RGB")
+            except OSError:
+                # The game may still be writing this PNG.
+                continue
+        time.sleep(0.25)
+    raise RuntimeError("Stellaris did not finish a fresh F11 screenshot")
+
+
 def capture(stage: str) -> dict[str, object]:
-    artifact_dir, _, _ = load_run()
+    artifact_dir, userdir, manifest = load_run()
     record = process_record(artifact_dir)
     pid = int(record["pid"])
     if not psutil.pid_exists(pid):
         raise RuntimeError(f"Stellaris PID {pid} is not running")
     hwnd = focus_pid(pid)
-    image = ImageGrab.grab()
+    if manifest.get("userdir_file"):
+        image = capture_game_frame(userdir, hwnd)
+        origin = win32gui.ClientToScreen(hwnd, (0, 0))
+        _, _, width, height = win32gui.GetClientRect(hwnd)
+        input_resolution = (width, height)
+    else:
+        image = ImageGrab.grab()
+        origin = (0, 0)
+        input_resolution = image.size
     image_path = artifact_dir / f"{stage}.png"
     image.save(image_path)
     output = RapidOCR()(image)
@@ -494,6 +526,8 @@ def capture(stage: str) -> dict[str, object]:
         "image": str(image_path),
         "image_sha256": sha256(image_path),
         "resolution": list(image.size),
+        "input_origin": list(origin),
+        "input_resolution": list(input_resolution),
         "input_desktop_size": list(pyautogui.size()),
         "dpi_awareness": DPI_AWARENESS,
         "ocr_seconds": round(float(output.elapse or 0), 3),
@@ -518,8 +552,11 @@ def click_text(target: str, stage: str) -> dict[str, object]:
         raise RuntimeError(f"OCR target not found: {target}")
     selected = max(candidates, key=lambda row: float(row["score"]))
     box = selected["box"]
-    x = round(sum(point[0] for point in box) / len(box))
-    y = round(sum(point[1] for point in box) / len(box))
+    image_width, image_height = result["resolution"]
+    origin_x, origin_y = result.get("input_origin", (0, 0))
+    width, height = result.get("input_resolution", (image_width, image_height))
+    x = origin_x + round(sum(point[0] for point in box) / len(box) * width / image_width)
+    y = origin_y + round(sum(point[1] for point in box) / len(box) * height / image_height)
     pyautogui.click(x, y)
     action = {
         "action": "click_text",
@@ -624,15 +661,37 @@ def type_text(value: str, submit: bool, stage: str) -> dict[str, object]:
 
 
 def launch(timeout: float, via_steam: bool) -> dict[str, object]:
-    artifact_dir, _, manifest = load_run()
+    artifact_dir, userdir, manifest = load_run()
     before_pids = set(running_stellaris())
     if before_pids:
         raise RuntimeError("refusing to launch while stellaris.exe is already running")
+    if not manifest.get("userdir_file"):
+        return launch_game(artifact_dir, manifest, timeout, via_steam)
+
+    userdir_file = GAME_EXE.with_name("userdir.txt")
+    location = (userdir.as_posix() + "\n").encode("utf-8")
+    with userdir_file.open("xb") as stream:
+        stream.write(location)
+    try:
+        return launch_game(artifact_dir, manifest, timeout, via_steam, userdir / "logs/game.log")
+    finally:
+        if userdir_file.exists() and userdir_file.read_bytes() == location:
+            userdir_file.unlink()
+
+
+def launch_game(
+    artifact_dir: Path,
+    manifest: dict[str, object],
+    timeout: float,
+    via_steam: bool,
+    expected_log: Path | None = None,
+) -> dict[str, object]:
     args = [str(item) for item in manifest["launch_args"]]
+    previous_log_mtime = expected_log.stat().st_mtime_ns if expected_log and expected_log.exists() else None
     dependency_dir, dependencies = ensure_runtime_dependencies()
     if via_steam:
         steam_exe = Path(os.environ.get(
-            "STEAM_EXE", r"D:\Program Files (x86)\Steam\steam.exe"
+            "STEAM_EXE", str(GAME_EXE.parents[3] / "steam.exe")
         )).resolve()
         if not steam_exe.is_file():
             raise RuntimeError(f"Steam executable not found: {steam_exe}")
@@ -663,7 +722,7 @@ def launch(timeout: float, via_steam: bool) -> dict[str, object]:
             write_json(artifact_dir / "process.json", record)
             raise RuntimeError(f"Stellaris exited before a visible window: {process.returncode}")
         if pid is None:
-            candidates = [item for item in running_stellaris() if item not in before_pids]
+            candidates = running_stellaris()
             if candidates:
                 pid = candidates[0]
                 record["pid"] = pid
@@ -671,7 +730,10 @@ def launch(timeout: float, via_steam: bool) -> dict[str, object]:
         if pid is not None and not psutil.pid_exists(pid):
             raise RuntimeError(f"Stellaris PID {pid} exited before a visible window")
         windows = windows_for_pid(pid) if pid is not None else []
-        if windows:
+        selected_userdir = expected_log is None or (
+            expected_log.is_file() and expected_log.stat().st_mtime_ns != previous_log_mtime
+        )
+        if windows and selected_userdir:
             record["pid"] = pid
             record["window_title"] = win32gui.GetWindowText(windows[0])
             record["window_ready_at_utc"] = datetime.now(timezone.utc).isoformat()
@@ -805,6 +867,8 @@ def stop(timeout: float) -> dict[str, object]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--package", choices=COMPATIBILITY["packages"],
+                        help="select a 4.6.0 compatibility package")
     commands = parser.add_subparsers(dest="command", required=True)
     prepare_parser = commands.add_parser("prepare")
     prepare_parser.add_argument(
@@ -879,8 +943,21 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def select_compatibility_package(name: str) -> None:
+    global MOD_ROOT, EXPECTED_EXE_SHA256, EXPECTED_MOD_TREE_SHA256, WORKSHOP_ID, PROFILE_ID, RUNTIME_ROOT, CURRENT_RUN
+    MOD_ROOT = ROOT / name / "mod"
+    EXPECTED_EXE_SHA256 = COMPATIBILITY["game"]["exe_sha256"]
+    EXPECTED_MOD_TREE_SHA256 = COMPATIBILITY["packages"][name]["tree_sha256"]
+    WORKSHOP_ID = name
+    PROFILE_ID = f"stellaris-{COMPATIBILITY['game']['version']}-{name}"
+    RUNTIME_ROOT = ROOT / "_runtime" / "compatibility-4.6.0" / name
+    CURRENT_RUN = RUNTIME_ROOT / "current-run.json"
+
+
 def main() -> int:
     arguments = parse_args()
+    if arguments.package:
+        select_compatibility_package(arguments.package)
     action = {
         "prepare": lambda: prepare(
             arguments.language,

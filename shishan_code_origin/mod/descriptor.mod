@@ -1,4 +1,4 @@
-version="0.2.1"
+version="0.2.2-rc.1"
 tags={
 	"Origin"
 	"Events"
@@ -6,4 +6,4 @@ tags={
 }
 name="屎山代码"
 picture="thumbnail.png"
-supported_version="4.5.*"
+supported_version="4.6.0"

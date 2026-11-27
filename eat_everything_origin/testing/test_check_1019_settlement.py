@@ -28,6 +28,9 @@ class SettlementLiveness(unittest.TestCase):
         cls.before = read("rc3-pk1queued-observation-v1.json")
         cls.after = read("rc3-pk1-recovered-fired-observation-v1.json")
         cls.case = read("pk1-queued-recovered-fired-settlement-case-v1.json")
+        for key in ("crisis_calibration_evidence", "crisis_empires_calibration_evidence"):
+            calibration = cls.case[key]
+            calibration["path"] = str(EVIDENCE / Path(calibration["path"]).name)
 
     def evaluate(self, after=None):
         return checker.settlement(self.case, self.before, after or self.after)
