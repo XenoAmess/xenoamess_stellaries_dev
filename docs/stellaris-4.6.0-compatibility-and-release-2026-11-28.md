@@ -86,3 +86,5 @@ open_kaishek `822cc5a` 已推送并完成 93 项回归。六份候选包均静�
 合成女王替换·牢大 `0.1.3` 已由提交 `9023e6225` 发布至工坊 `3807817109`。独立下载的 4 个文件逐字节一致，公开说明、完整 Change Note 和预览通过回读。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/synthetic_queen_laoda_replacement/workshop-verification.json)
 
 屎山代码 `0.2.2` 已由提交 `86ff762c8` 发布至工坊 `3810136486`。独立下载的 90 个文件共 1684226 字节，逐字节一致。公开说明、完整 Change Note、主图和画廊通过回读。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/shishan_code_origin/workshop-verification.json)
+
+吞噬之心 `0.5.1` 已由提交 `670d28e4c` 发布至工坊 `3815707212`。首次发布检查遇到 Steam 会话重连，在提交前退出。会话恢复后上传成功。独立下载的 59 个文件共 3827803 字节，逐字节一致。公开说明、完整 Change Note、主图和六张画廊图通过回读。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/eat_everything_origin/workshop-verification.json)
