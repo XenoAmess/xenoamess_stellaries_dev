@@ -1,4 +1,4 @@
-version="0.2.2-rc.1"
+version="0.2.2"
 tags={
 	"Origin"
 	"Events"
