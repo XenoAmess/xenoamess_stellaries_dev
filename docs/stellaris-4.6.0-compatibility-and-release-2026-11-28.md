@@ -65,6 +65,10 @@ open_kaishek `822cc5a` 已推送并完成 93 项回归。六份候选包均静�
 
 合成女王美化 `0.1.2-rc.1` 在单 Mod 环境通过受控危机开场进入“风暴将至”，显示金色机械女王的新肖像。同版本保存并重载后恢复对话及肖像。新档为 614718 字节，SHA-256 `653b5640936ad19b84b2cb73686949a092df754f3efe4695a027e748501e9e42`。日志记录种子原有地块清理，以及控制台提前触发原版危机时的内阁特质提示。验收覆盖肖像和重载，危机自然流程仍待专项回归。 [危机对话](evidence/compatibility-2026-11-28/queen-portrait.png) [重载](evidence/compatibility-2026-11-28/queen-reload.png)
 
+合成女王替换·牢大 `0.1.3-rc.1` 单独加载上一项的 4.6.0 对话种子，呈现对应替换肖像。另存并重载后再次确认同一画面。新档为 617328 字节，SHA-256 `2b6c0833546a8a20c0a6f60235e824bfe316eaac855545acf14417985b1ce3c4`。首次 DX9 窗口停在绘图设备初始化，重启使用 DX11 完成验收。 [危机对话](evidence/compatibility-2026-11-28/laoda-portrait.png) [重载](evidence/compatibility-2026-11-28/laoda-reload.png)
+
+屎山代码实机使用独立用户目录中的机器帝国设计。以测试仓库已用的机械模板设置屎山代码起源，并选择原版减点机械特质来满足帝国创建条件。吞噬之心沿用既有 03 号机械测试帝国与人工天体夹具。图形界面接受种子保存在 4.6.0 内生成。测试帝国设计和探针只供本轮隔离环境使用。
+
 ## 发布实施
 
 沿用已有逐包发布器的 Steamworks 上传、远端说明、预览、Change Note、只读上游和独立下载检查。增加 4.6.0 合同和证据目录，发布前将候选实机结果绑定到候选文件树，晋升时逐字节核对只有描述符版本发生变更。正式包的静态验收绑定到正式文件树。每个完成验收的包独立核验、晋升和发布。
@@ -72,3 +76,5 @@ open_kaishek `822cc5a` 已推送并完成 93 项回归。六份候选包均静�
 无限岗位 `1.2.2` 已由提交 `61c75ef9d` 发布至工坊 `3797257579`。独立下载的 15 个文件逐字节一致，公开说明、完整 Change Note、主图和画廊通过回读。简中查询返回 HTTP 429，公开英文页面读回相同的原始 Change Note。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/vivhite_infinite_positions/workshop-verification.json)
 
 灰风美化 `1.0.3` 已由提交 `66770e2a0` 发布至工坊 `3800996999`。独立下载的 13 个文件逐字节一致，并回读公开说明、完整 Change Note 和主图。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/gray_wind_beautification/workshop-verification.json)
+
+合成女王美化 `0.1.2` 已由提交 `536fe226a` 发布至工坊 `3807768508`。首次 Steamworks 返回结果 2，公开信息读回仍是原版本，同版本重试返回成功。独立下载的 4 个文件和公开说明、完整 Change Note 及预览通过核验。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/synthetic_queen_beautification/workshop-verification.json)
