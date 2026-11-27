@@ -61,6 +61,12 @@ open_kaishek `822cc5a` 已推送并完成 93 项回归。六份候选包均静�
 
 无限岗位 `1.2.2-rc.1` 已完成单 Mod 新开局。在地球展开计划，使用控制台补足测试矿物，支付 1000 矿物执行计划 00。自然推进至 2200.07.29 后，城市区划上限由 18 增至 20。新档 `2200.07.29.sav` 有且仅有一个 `mod_extend_urban_workplace` 和一个 `vivhite_workplace_menu_expanded`。在游戏中重载该档确认容量 20 和菜单展开状态存在。存档为 582945 字节，SHA-256 `75e9e98c6d5a18508940d27164b831ffe16adccedb9e15883aa9e930f9d9f97c`。本轮覆盖普通殖民地的一个计划和同版本新档重载。 [展开前画面](evidence/compatibility-2026-11-28/jobs-decisions.png) [重载画面](evidence/compatibility-2026-11-28/jobs-reload.png)
 
+灰风美化 `1.0.3-rc.1` 在单 Mod 环境显示首次接触图、对话透明肖像和招募反馈。受控触发战败后保存，新档各有一处 `gray_country` 和 `xenoamess_gray_wind_portrait`，重载后触发的回归窗口同时显示专属图和领袖肖像。灰风新档为 588326 字节，SHA-256 `98885b5ba152fbf50f0c386c1cfefbd92ebec74a1f92fb3ed267acd4eea898f9`。作为测试种子的无限岗位存档在第一次加载时清除一个缺失地块。首次接触测试命令的原版文本出现 `planet` 占位，其画面用于验证专属图片。 [首次接触](evidence/compatibility-2026-11-28/gray-first-contact.png) [重载后回归](evidence/compatibility-2026-11-28/gray-return-after-reload.png)
+
+合成女王美化 `0.1.2-rc.1` 在单 Mod 环境通过受控危机开场进入“风暴将至”，显示金色机械女王的新肖像。同版本保存并重载后恢复对话及肖像。新档为 614718 字节，SHA-256 `653b5640936ad19b84b2cb73686949a092df754f3efe4695a027e748501e9e42`。日志记录种子原有地块清理，以及控制台提前触发原版危机时的内阁特质提示。验收覆盖肖像和重载，危机自然流程仍待专项回归。 [危机对话](evidence/compatibility-2026-11-28/queen-portrait.png) [重载](evidence/compatibility-2026-11-28/queen-reload.png)
+
 ## 发布实施
 
 沿用已有逐包发布器的 Steamworks 上传、远端说明、预览、Change Note、只读上游和独立下载检查。增加 4.6.0 合同和证据目录，发布前将候选实机结果绑定到候选文件树，晋升时逐字节核对只有描述符版本发生变更。正式包的静态验收绑定到正式文件树。每个完成验收的包独立核验、晋升和发布。
+
+无限岗位 `1.2.2` 已由提交 `61c75ef9d` 发布至工坊 `3797257579`。独立下载的 15 个文件逐字节一致，公开说明、完整 Change Note、主图和画廊通过回读。简中查询返回 HTTP 429，公开英文页面读回相同的原始 Change Note。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/vivhite_infinite_positions/workshop-verification.json)

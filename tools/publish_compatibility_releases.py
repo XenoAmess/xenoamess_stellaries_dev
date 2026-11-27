@@ -75,15 +75,31 @@ def fetch(url: str) -> bytes:
         return response.read()
 
 
-def public_notes(item_id: int) -> tuple[int, str]:
-    url = f"https://steamcommunity.com/sharedfiles/filedetails/changelog/{item_id}?l=schinese&insideClient=1"
-    request = urllib.request.Request(url, headers={
+def public_notes(item_id: int) -> tuple[str, str]:
+    base_url = f"https://steamcommunity.com/sharedfiles/filedetails/changelog/{item_id}"
+    headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
         "Accept-Language": "zh-CN,zh;q=0.9",
         "Referer": f"https://steamcommunity.com/sharedfiles/filedetails/?id={item_id}",
-    })
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.status, html.unescape(response.read().decode("utf-8", "replace"))
+    }
+    chinese = urllib.request.Request(f"{base_url}?l=schinese&insideClient=1", headers=headers)
+    try:
+        response = urllib.request.urlopen(chinese, timeout=30)
+    except urllib.error.HTTPError as error:
+        if error.code != 429:
+            raise
+        # The Steam Community page can treat the two localized views differently.
+        result = subprocess.run(
+            ["curl.exe", "--fail", "--silent", "--show-error", "--location", "--max-time", "30",
+             "--write-out", "\n%{url_effective}", f"{base_url}?l=english&insideClient=1"],
+            capture_output=True, check=False, timeout=35,
+        )
+        if result.returncode:
+            raise
+        page, final_url = result.stdout.rsplit(b"\n", 1)
+        return final_url.decode("ascii"), html.unescape(page.decode("utf-8", "replace"))
+    with response:
+        return response.geturl(), html.unescape(response.read().decode("utf-8", "replace"))
 
 
 def files(root: Path) -> dict:
@@ -129,12 +145,13 @@ def snapshot(package: str) -> None:
             raise RuntimeError(f"Release tag already exists: {tag}")
     details = public_details(item_id)
     try:
-        _, notes = public_notes(item_id)
+        notes_url, notes = public_notes(item_id)
         note_status = "public_html_read"
     except urllib.error.HTTPError as error:
         if error.code != 429:
             raise
         notes = ""
+        notes_url = error.url
         note_status = "http_429; verify published note through Steam client"
     if details.get("result") != 1 or details.get("consumer_app_id") != APP_ID or details.get("visibility") != 0:
         raise RuntimeError("Existing target is not a public Stellaris Workshop item")
@@ -152,7 +169,7 @@ def snapshot(package: str) -> None:
                 "previous_change_notes_status": note_status,
                 "previous_change_notes_sha256": digest(notes.encode("utf-8"))})
     if SUPPORTED_VERSION == "4.6.0":
-        save(folder / "before-change-notes.json", {"status": note_status, "text": notes})
+        save(folder / "before-change-notes.json", {"status": note_status, "url": notes_url, "text": notes})
     else:
         (folder / "before-change-notes.html").write_text(notes, encoding="utf-8", newline="\n")
     print(json.dumps({"snapshot": package, "item_id": item_id, "gallery": len(gallery),
@@ -280,10 +297,11 @@ def verify(package: str, download: Path, client_notes: Path | None = None) -> No
         raise RuntimeError("Public Workshop metadata/description does not match the release")
     note = (root / f"workshop/change-note-v{version}.txt").read_text(encoding="utf-8").strip()
     if client_notes is None:
-        _, notes = public_notes(item_id)
+        note_url, notes = public_notes(item_id)
         normalized = re.sub(r"<br\s*/?>", "\n", notes, flags=re.I)
         note_source = "anonymous public HTML"
     else:
+        note_url = f"https://steamcommunity.com/sharedfiles/filedetails/changelog/{item_id}?l=schinese&insideClient=1"
         notes = client_notes.read_text(encoding="utf-8")
         normalized = notes.replace("\r\n", "\n")
         note_source = "Steam client public Change Notes page; copied rendered text"
@@ -303,25 +321,24 @@ def verify(package: str, download: Path, client_notes: Path | None = None) -> No
         "version": version, "item_id": item_id, "url": f"https://steamcommunity.com/sharedfiles/filedetails/?id={item_id}",
         "release_head": state["inputs"]["head"], "details": details, "description_exact": True,
         "complete_change_note_public": True, "change_note_readback_source": note_source,
-        "change_note_url": f"https://steamcommunity.com/sharedfiles/filedetails/changelog/{item_id}?l=schinese&insideClient=1",
+        "change_note_url": note_url,
         "primary_preview_unchanged": True, "gallery_unchanged": gallery,
         "readonly_upstreams_unchanged": list(upstream), "download_method": "isolated SteamCMD anonymous validate",
         "files": remote, "file_count": len(remote), "total_bytes": expected_bytes,
         "missing_files": [], "extra_files": [], "hash_mismatches": [],
     })
     save(folder / "published-change-notes.json", {
-        "url": f"https://steamcommunity.com/sharedfiles/filedetails/changelog/{item_id}?l=schinese&insideClient=1",
+        "url": note_url,
         "source": note_source, "text_sha256": digest(notes.encode("utf-8")), "text": notes,
     })
     print(json.dumps({"verified": package, "version": version, "item_id": item_id, "files": len(remote), "bytes": expected_bytes}), flush=True)
 
 
 def main() -> None:
-    if "--4.6.0" in sys.argv:
-        sys.argv.remove("--4.6.0")
-        select_corona_borealis_releases()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("package", choices=RELEASES)
+    parser.add_argument("--4.6.0", dest="corona_borealis", action="store_true",
+                        help="use the Stellaris 4.6.0 release contract")
+    parser.add_argument("package")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--snapshot", action="store_true")
     mode.add_argument("--publish", action="store_true")
@@ -329,6 +346,10 @@ def main() -> None:
     parser.add_argument("--download", type=Path)
     parser.add_argument("--client-notes", type=Path, help="Steam client rendered page text when anonymous HTML is rate limited")
     args = parser.parse_args()
+    if args.corona_borealis:
+        select_corona_borealis_releases()
+    if args.package not in RELEASES:
+        parser.error(f"unknown package: {args.package}")
     if args.snapshot:
         snapshot(args.package)
     elif args.publish:
