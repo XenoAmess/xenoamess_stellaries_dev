@@ -71,6 +71,8 @@ open_kaishek `822cc5a` 已推送并完成 93 项回归。六份候选包均静�
 
 屎山代码 `0.2.2-rc.1` 在单 Mod 机械帝国开局生成「大厦将倾」、维护及清理项目。通过正常日期推进和剧情选项，依次出现三段中文剧情并招募「负疚者·白绮」。`2200.01.11.sav` 重载后通过母星决议与白绮交谈。补足矿物并加速施工，使用殖民地建造菜单建成屎山维护研究所。「屎山维护员」填充度 100、有效劳动力 110，`2200.01.13.sav` 重载后仍显示相同数值和产出。测试帝国加载时游戏为模板补上起源自带特质，实际新档记录了该特质。本轮实机覆盖机械智能政体的起源与维护岗位。 [开局](evidence/compatibility-2026-11-28/shishan-initial.png) [招募](evidence/compatibility-2026-11-28/shishan-vivhite.png) [重载后对话](evidence/compatibility-2026-11-28/shishan-reload-talk.png) [重载后岗位](evidence/compatibility-2026-11-28/shishan-job-reload.png) [存档核验](evidence/steam-compatibility-releases-2026-11-28/shishan_code_origin/runtime-acceptance.json)
 
+吞噬之心 `0.5.1-rc.1` 在单 Mod 铁心灭绝者开局创建机械母星和母舰「白绮的裁决」。第一次 DX11 启动停在图形初始化，独立重启成功。控制台使用既有夹具创建有居民和大型轨道站的 Q=6 自有居住站。随后通过殖民地原生决议开启预计 15 个月的「吞噬天体」。任务存档重载后保留母舰、轨道站及任务。让游戏正常推进，任务按月增加 1，最终移除居住站及大型轨道站。账目增加累计物质 6、通用物质 6、容量 1，回迁 130 人口并制造 100 人口。`2201.07.01` 自动档、`2201.11.08` 手动档及后者重载后的王庭账簿均记录一颗世界和零项活动任务。源居住站只出现在已销毁星球登记中。本轮实机覆盖机械起源与单座自有居住站。 [开局与母舰](evidence/compatibility-2026-11-28/eep-initial.png) [原生决议](evidence/compatibility-2026-11-28/eep-habitat-decision.png) [活动任务重载](evidence/compatibility-2026-11-28/eep-active-reload.png) [结算](evidence/compatibility-2026-11-28/eep-settlement-paused.png) [重载账簿](evidence/compatibility-2026-11-28/eep-settled-reload.png) [存档核验](evidence/steam-compatibility-releases-2026-11-28/eat_everything_origin/runtime-acceptance.json)
+
 ## 发布实施
 
 沿用已有逐包发布器的 Steamworks 上传、远端说明、预览、Change Note、只读上游和独立下载检查。增加 4.6.0 合同和证据目录，发布前将候选实机结果绑定到候选文件树，晋升时逐字节核对只有描述符版本发生变更。正式包的静态验收绑定到正式文件树。每个完成验收的包独立核验、晋升和发布。
