@@ -78,3 +78,5 @@ open_kaishek `822cc5a` 已推送并完成 93 项回归。六份候选包均静�
 灰风美化 `1.0.3` 已由提交 `66770e2a0` 发布至工坊 `3800996999`。独立下载的 13 个文件逐字节一致，并回读公开说明、完整 Change Note 和主图。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/gray_wind_beautification/workshop-verification.json)
 
 合成女王美化 `0.1.2` 已由提交 `536fe226a` 发布至工坊 `3807768508`。首次 Steamworks 返回结果 2，公开信息读回仍是原版本，同版本重试返回成功。独立下载的 4 个文件和公开说明、完整 Change Note 及预览通过核验。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/synthetic_queen_beautification/workshop-verification.json)
+
+合成女王替换·牢大 `0.1.3` 已由提交 `9023e6225` 发布至工坊 `3807817109`。独立下载的 4 个文件逐字节一致，公开说明、完整 Change Note 和预览通过回读。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/synthetic_queen_laoda_replacement/workshop-verification.json)
