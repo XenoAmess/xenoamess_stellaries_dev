@@ -82,3 +82,5 @@ open_kaishek `822cc5a` 已推送并完成 93 项回归。六份候选包均静�
 合成女王美化 `0.1.2` 已由提交 `536fe226a` 发布至工坊 `3807768508`。首次 Steamworks 返回结果 2，公开信息读回仍是原版本，同版本重试返回成功。独立下载的 4 个文件和公开说明、完整 Change Note 及预览通过核验。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/synthetic_queen_beautification/workshop-verification.json)
 
 合成女王替换·牢大 `0.1.3` 已由提交 `9023e6225` 发布至工坊 `3807817109`。独立下载的 4 个文件逐字节一致，公开说明、完整 Change Note 和预览通过回读。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/synthetic_queen_laoda_replacement/workshop-verification.json)
+
+屎山代码 `0.2.2` 已由提交 `86ff762c8` 发布至工坊 `3810136486`。独立下载的 90 个文件共 1684226 字节，逐字节一致。公开说明、完整 Change Note、主图和画廊通过回读。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/shishan_code_origin/workshop-verification.json)
