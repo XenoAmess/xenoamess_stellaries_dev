@@ -70,3 +70,5 @@ open_kaishek `822cc5a` 已推送并完成 93 项回归。六份候选包均静�
 沿用已有逐包发布器的 Steamworks 上传、远端说明、预览、Change Note、只读上游和独立下载检查。增加 4.6.0 合同和证据目录，发布前将候选实机结果绑定到候选文件树，晋升时逐字节核对只有描述符版本发生变更。正式包的静态验收绑定到正式文件树。每个完成验收的包独立核验、晋升和发布。
 
 无限岗位 `1.2.2` 已由提交 `61c75ef9d` 发布至工坊 `3797257579`。独立下载的 15 个文件逐字节一致，公开说明、完整 Change Note、主图和画廊通过回读。简中查询返回 HTTP 429，公开英文页面读回相同的原始 Change Note。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/vivhite_infinite_positions/workshop-verification.json)
+
+灰风美化 `1.0.3` 已由提交 `66770e2a0` 发布至工坊 `3800996999`。独立下载的 13 个文件逐字节一致，并回读公开说明、完整 Change Note 和主图。 [工坊核验](evidence/steam-compatibility-releases-2026-11-28/gray_wind_beautification/workshop-verification.json)

@@ -1,4 +1,4 @@
-version="0.1.2-rc.1"
+version="0.1.2"
 tags={
 	"Graphics"
 	"Leaders"
